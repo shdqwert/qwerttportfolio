@@ -1,6 +1,7 @@
 import { useGSAP } from '../../motion/useMotion'
 import { createElement, useRef, type CSSProperties, type ReactNode } from 'react'
 import { gsap, MQ, SplitText } from '../../motion/engine'
+import { rnd } from '../../motion/hooks'
 
 type Variant = 'rise' | 'clip' | 'rule' | 'mask' | 'track' | 'side' | 'fade'
 
@@ -82,9 +83,29 @@ export default function Reveal({ as = 'div', variant = 'rise', children, classNa
             io.observe(el)
             return () => io.disconnect()
           }
-          case 'track':
+          case 'track': {
+            // phones: the letters come in from all over the screen, spinning,
+            // and lock into the word as it scrolls up (scrubbed, so it can be
+            // played back and forth with the thumb)
+            if (el.tagName === 'H2' && window.matchMedia(MQ.phone).matches) {
+              const sp = SplitText.create(el, { type: 'chars', aria: 'auto' })
+              const W = innerWidth
+              gsap.fromTo(
+                sp.chars,
+                {
+                  x: (i: number) => (rnd(i, 3) - 0.5) * W * 1.1,
+                  y: (i: number) => 90 + rnd(i, 7) * 160,
+                  rotate: (i: number) => (rnd(i, 5) - 0.5) * 220,
+                  scale: (i: number) => 0.4 + rnd(i, 9) * 1.4,
+                  autoAlpha: 0
+                },
+                { x: 0, y: 0, rotate: 0, scale: 1, autoAlpha: 1, ease: 'power3.out', stagger: { each: 0.04, from: 'random' }, scrollTrigger: { trigger: el, start: 'top 100%', end: 'top 45%', scrub: 0.6 } }
+              )
+              return () => sp.revert()
+            }
             gsap.from(el, { letterSpacing: '0.03em', y: 24, autoAlpha: 0, duration: 1, delay, ease: 'qw.out', scrollTrigger: st })
             break
+          }
         }
       })
     },

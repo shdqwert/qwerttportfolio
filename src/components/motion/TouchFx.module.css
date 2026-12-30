@@ -41,3 +41,8 @@
   from { transform: rotate(var(--a)) translateX(6px) scale(1); opacity: 1; }
   to { transform: rotate(var(--a)) translateX(var(--d, 30px)) scale(.2); opacity: 0; }
 }
+
+/* shake: punched holes rain and gather into the q */
+.rain { position: absolute; inset: 0; }
+.rain i { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--accent); box-shadow: 0 6px 14px -6px rgba(0, 0, 0, .5); will-change: transform; }
+.rain i.decoy { background: var(--ink); opacity: .85; }

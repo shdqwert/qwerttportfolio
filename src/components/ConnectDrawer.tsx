@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNav } from '../app/Nav'
 import { useT } from '../content/i18n'
-import { contactInfo, links } from '../content/shared'
+import { contactInfo } from '../content/shared'
 import { gsap, isReduced } from '../motion/engine'
-import { CopyEmail, LiveClock, MaybeLink } from './Common'
 import { FaqList } from './Shared'
 import { useDialog } from './useDialog'
 import s from './ConnectDrawer.module.css'
@@ -117,7 +116,6 @@ export default function ConnectDrawer() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Contact')
   const root = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLElement>(null)
-  const emailRef = useRef<HTMLAnchorElement>(null)
   if (connectOpen && !mounted) setMounted(true)
   const leaving = mounted && !connectOpen
 
@@ -194,24 +192,6 @@ export default function ConnectDrawer() {
         <div className={s.body} role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} data-lenis-prevent>
           {tab === 'Contact' && (
             <>
-              <div className={s.mail}>
-                <div className={`mono ${s.mailMeta}`}>
-                  <span>{c.emailLabel}</span>
-                  <span>
-                    <LiveClock /> · {ui.online}
-                  </span>
-                </div>
-                <div className={s.mailRow}>
-                  <a ref={emailRef} className={s.mailEmail} href={`mailto:${contactInfo.email}`}>
-                    {contactInfo.email}
-                  </a>
-                  <CopyEmail className={`copy mono ${s.copy}`} targetRef={emailRef} />
-                </div>
-                <div className={s.mailLinks}>
-                  <MaybeLink href={links.telegram}>Telegram {contactInfo.telegram}</MaybeLink>
-                  <MaybeLink href={links.linkedin}>LinkedIn {contactInfo.linkedin}</MaybeLink>
-                </div>
-              </div>
               <BriefForm />
               <div className={s.faqs}>
                 <FaqList items={[faq.items[1], faq.items[0]]} initial={-1} compact />

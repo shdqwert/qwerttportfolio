@@ -223,7 +223,7 @@
 .deckSwipe[data-active="2"]::after { background-position: 28px 0, 0 0; }
 
 /* ---------- about / faq ---------- */
-.about { display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 80px; align-items: start; }
+.about { display: grid; grid-template-columns: minmax(0, 920px); }
 .portrait { width: 100%; aspect-ratio: 4 / 5; border-radius: var(--r-card); background: var(--paper-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
 .aboutBody { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
 .aboutText { max-width: 680px; font-size: 19px; line-height: 1.45; letter-spacing: -.02em; color: #2E2B27; }
@@ -259,7 +259,8 @@
   .qcHead { flex-direction: column; align-items: flex-start; }
   .opener { height: auto; min-height: 640px; padding: 140px 0 120px; }
   .openerTitle { position: relative; left: auto; top: auto; transform: none; flex-direction: column; align-items: flex-start; gap: 0; padding: 0 var(--gutter); }
-  .reelBox { width: auto; height: calc(clamp(96px, 11.67vw, 168px)); }
+  /* the reel inside is absolute, so the box must take the row width itself */
+  .reelBox { width: 100%; align-self: stretch; height: calc(clamp(96px, 11.67vw, 168px)); }
   .thumbs { display: none; }
   .storm { height: 560px; }
   .stormFrame { width: 70%; height: 50%; margin: 0; left: 15%; top: 25%; }
@@ -289,3 +290,18 @@
 /* phone rail: narrower cards, so the stamp must not hit the card edge */
 .deckSwipe .stubRow { gap: 10px; }
 .deckSwipe .included { flex: none; margin-right: 2px; }
+
+/* ---------- phones: "Book a ___" holds the screen ---------- */
+@media (max-width: 1023px) {
+  /* the spare first word only exists for the 3-row desktop window */
+  .reel > .reelWord:first-child { display: none; }
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  .opener { height: 100svh; min-height: 560px; padding: 0; display: flex; flex-direction: column; justify-content: center; }
+  .openerPhoto { width: 100%; }
+  .openerLeft { display: none; }
+  .openerShade { background: linear-gradient(180deg, rgba(10, 10, 10, .75), rgba(10, 10, 10, .35) 45%, rgba(10, 10, 10, .8)); }
+  .openerBottom { bottom: 28px; }
+  .openerHint { display: none; }
+  .seg i { width: 22px; }
+}

@@ -83,3 +83,6 @@ a.flink:hover { color: var(--accent); }
 }
 
 .map { min-width: 0; }
+
+/* touch: sideways drags flick the top pass; vertical ones still scroll the page */
+@media (pointer: coarse) { .deck { touch-action: pan-y; } }

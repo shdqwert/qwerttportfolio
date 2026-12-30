@@ -4,7 +4,7 @@ import { Img } from '../../components/Common'
 import { useHomeText } from '../../content/pages/home'
 import type { ImgKey } from '../../content/shared'
 import { gsap, MQ } from '../../motion/engine'
-import { useStatic } from '../../motion/hooks'
+import { useReduced } from '../../motion/hooks'
 import s from './Home.module.css'
 
 // [image, x, y, w, h, rotation, opacity] in the 1376 × 860 panel (design values)
@@ -24,13 +24,37 @@ const TILES: [ImgKey, number, number, number, number, number, number][] = [
 // the frame settles and the headlines fade in for the last 20 %.
 export default function Storm() {
   const { storm } = useHomeText()
-  const isStatic = useStatic()
+  const still = useReduced()
   const ref = useRef<HTMLDivElement>(null)
   useGSAP(
     () => {
-      if (isStatic) return
+      if (still) return
       const el = ref.current!
       const mm = gsap.matchMedia()
+      // phone: no pin — the storm plays across the panel's pass through the
+      // screen. Tiles start blown outward past the edges, spin into the frame
+      // and vanish into it; the frame lands with a bump and the words slam in.
+      mm.add(MQ.phone, () => {
+        const tiles = gsap.utils.toArray<HTMLElement>(`.${s.tile}`, el)
+        const frame = el.querySelector(`.${s.stormFrame}`)
+        const kx = () => el.clientWidth / 1376
+        const ky = () => el.clientHeight / 860
+        const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: el, start: 'top 95%', end: 'bottom 75%', scrub: 0.6, invalidateOnRefresh: true } })
+        tiles.forEach((t, i) => {
+          const [, x, y, w, h, r] = TILES[i]
+          const dx = 688 - (x + w / 2)
+          const dy = 430 - (y + h / 2)
+          tl.fromTo(
+            t,
+            { x: () => -dx * 1.1 * kx(), y: () => -dy * 0.9 * ky(), rotate: r * 4, scale: 0.75 },
+            { x: () => dx * kx(), y: () => dy * ky(), rotate: -r, scale: 0.12, opacity: 0, duration: 0.55, ease: 'power2.in' },
+            (i % 5) * 0.05
+          )
+        })
+        tl.fromTo(frame, { scale: 0.7, rotate: -4 }, { scale: 1, rotate: 0, duration: 0.45, ease: 'back.out(2.2)' }, 0.4)
+        tl.from(el.querySelectorAll(`.${s.stormText}`), { autoAlpha: 0, scale: 1.6, y: 10, duration: 0.15, stagger: 0.08, ease: 'power3.in' }, 0.75)
+        tl.from(el.querySelector(`.${s.stormCats}`), { autoAlpha: 0, duration: 0.1 }, 0.9)
+      })
       mm.add(MQ.desktop, () => {
         const tiles = gsap.utils.toArray<HTMLElement>(`.${s.tile}`, el)
         const kx = () => el.clientWidth / 1376
@@ -46,7 +70,7 @@ export default function Storm() {
         tl.from(el.querySelectorAll(`.${s.stormText}`), { autoAlpha: 0, y: 24, duration: 0.2, stagger: 0.05 }, 0.8)
       })
     },
-    { scope: ref, dependencies: [isStatic] }
+    { scope: ref, dependencies: [still] }
   )
   return (
     <div ref={ref} className={s.storm} aria-label={storm.label} role="img" data-theme="ink">

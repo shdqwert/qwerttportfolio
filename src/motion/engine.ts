@@ -23,6 +23,8 @@ export function loadFlip() {
 
 export const MQ = {
   desktop: '(min-width: 1024px) and (prefers-reduced-motion: no-preference)',
+  // phones / small tablets with motion: their own versions of the big scenes
+  phone: '(max-width: 1023px) and (prefers-reduced-motion: no-preference)',
   motion: '(prefers-reduced-motion: no-preference)',
   reduce: '(prefers-reduced-motion: reduce)',
   coarse: '(pointer: coarse)',

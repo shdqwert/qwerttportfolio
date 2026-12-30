@@ -1,0 +1,138 @@
+/* ---------- variant switcher ---------- */
+.show { margin-top: 72px; }
+.tabsRow { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-bottom: 28px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; border-radius: var(--r-pill); background: var(--paper-2); }
+.tabs button {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-pill);
+  background: none; color: var(--body-muted); font: 600 14px/1 var(--font-sans); cursor: pointer; transition: background .25s, color .25s;
+}
+.tabs button .mono { color: var(--ash); }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+.tabs button[aria-selected="true"] .mono { color: var(--accent); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.panel { animation: panelIn .6s var(--ease-out) both; }
+@keyframes panelIn { from { opacity: 0; } }
+
+/* every pass is the same 16:9 frame; layers stack exactly */
+.layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; }
+.bpBlue {
+  background-color: #0b2a4a;
+  background-image: linear-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .07) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+}
+
+/* ---------- 1 · blueprint → film ---------- */
+.bp { position: relative; width: 100vw; margin-left: calc(50% - 50vw); height: 100vh; height: 100svh; background: #050608; color: #f2efe8; overflow: hidden; }
+.bpFrame { position: absolute; inset: 0; transform-origin: 50% 55%; }
+.bpGrid { position: absolute; inset: 0; composes: bpBlue; }
+.bpClay, .bpBeauty, .bpNight, .bpWire { opacity: 0; }
+.bpClay { opacity: 1; clip-path: circle(0% at 52% 58%); }
+.bpBeauty { opacity: 1; clip-path: inset(0 0 0 100%); }
+.bpLines { clip-path: inset(0 100% 0 0); }
+.bpPen, .bpSweep { position: absolute; top: 8%; bottom: 8%; width: 2px; pointer-events: none; }
+.bpPen { left: 0; background: #fff; box-shadow: 0 0 18px 4px rgba(140, 200, 255, .8), 0 0 60px 10px rgba(80, 160, 255, .35); }
+.bpSweep { left: 100%; width: 90px; margin-left: -45px; opacity: 0; visibility: hidden; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); filter: blur(6px); mix-blend-mode: screen; }
+.bpFilm { z-index: 2; position: absolute; left: 50%; top: 50%; height: 84%; aspect-ratio: 9 / 16; translate: -50% -50%; opacity: 0; border-radius: 18px; overflow: hidden; box-shadow: 0 40px 120px rgba(0, 0, 0, .8), 0 0 0 1px rgba(255, 255, 255, .1); }
+.bpFilm video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bpHud { position: absolute; top: 112px; left: clamp(16px, 3vw, 40px); }
+.bpSteps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.bpSteps li { display: flex; gap: 12px; align-items: baseline; font: 600 14px/1 var(--font-sans); color: rgba(242, 239, 232, .35); transition: color .3s, transform .3s var(--ease-out); }
+.bpSteps li .mono { font-size: 11px; }
+.bpSteps li.bpDone { color: rgba(242, 239, 232, .7); }
+.bpSteps li.bpOn { color: #fff; transform: translateX(8px); }
+.bpSteps li.bpOn .mono { color: var(--accent); }
+/* scrim so the captions stay readable over bright floors */
+.bp::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; pointer-events: none; background: linear-gradient(to top, rgba(0, 0, 0, .78), rgba(0, 0, 0, .35) 45%, transparent); z-index: 1; }
+.bpHud, .bpHint { z-index: 2; }
+.bpCaption { z-index: 2; position: absolute; left: clamp(16px, 3vw, 40px); bottom: clamp(24px, 6vh, 64px); max-width: 520px; animation: capIn .7s var(--ease-out) both; }
+.bpCaption h3 { margin-top: 10px; font: 700 clamp(44px, 6vw, 96px)/.88 var(--font-display); text-transform: uppercase; letter-spacing: -.005em; }
+.bpCaption p { margin-top: 12px; font-size: clamp(15px, 1.3vw, 19px); line-height: 1.35; color: rgba(242, 239, 232, .75); }
+.bpNo { color: var(--accent); letter-spacing: .1em; }
+@keyframes capIn { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } }
+.bpHint { position: absolute; right: clamp(16px, 3vw, 40px); bottom: clamp(24px, 6vh, 64px); color: rgba(242, 239, 232, .6); letter-spacing: .08em; text-transform: uppercase; animation: bob 1.8s var(--ease-in-out) infinite; }
+@keyframes bob { 50% { transform: translateY(6px); } }
+.bpStatic { display: grid; gap: 28px; width: min(100% - 32px, 1200px); margin: 0 auto; }
+.bpStaticItem { margin: 0; }
+.bpStaticImg { position: relative; aspect-ratio: 16 / 9; background: #050608; border-radius: var(--r-card); overflow: hidden; }
+.bpStaticItem figcaption { margin-top: 10px; font-size: 15px; color: var(--body-muted); }
+
+/* ---------- 2 · lens ---------- */
+.lens, .ba { position: relative; width: 100vw; margin-left: calc(50% - 50vw); background: #050608; }
+.lensStage { --x: 50%; --y: 50%; --r: 160px; position: relative; height: min(56.25vw, 100vh); height: min(56.25vw, 100svh); min-height: 420px; width: 100%; margin: 0 auto; overflow: hidden; cursor: none; touch-action: pan-y; }
+.lensLayer { position: absolute; inset: 0; background: #02060c; clip-path: circle(var(--r) at var(--x) var(--y)); }
+/* Blender's AgX view bleaches the bright x-ray emission: tint it back to cyan */
+.tintX { filter: sepia(1) saturate(3.2) hue-rotate(158deg) brightness(1.05); }
+.lensUnder { opacity: .16; filter: grayscale(1) brightness(.6); }
+.lensRing {
+  position: absolute; left: var(--x); top: var(--y); width: calc(var(--r) * 2); height: calc(var(--r) * 2); translate: -50% -50%;
+  border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85), 0 0 0 7px rgba(255, 255, 255, .08), 0 0 40px rgba(111, 214, 255, .35), inset 0 0 30px rgba(111, 214, 255, .25);
+}
+.lensRing::before, .lensRing::after { content: ""; position: absolute; left: 50%; top: 50%; background: rgba(255, 255, 255, .6); }
+.lensRing::before { width: 18px; height: 1px; translate: -50% -50%; }
+.lensRing::after { width: 1px; height: 18px; translate: -50% -50%; }
+.lensRing span { position: absolute; left: 50%; top: calc(100% + 12px); translate: -50% 0; white-space: nowrap; color: #fff; letter-spacing: .1em; text-transform: uppercase; font-size: 11px; }
+.lensBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; width: min(100% - 32px, var(--frame)); margin: 0 auto; padding: 18px 0 4px; }
+/* the bar floats over the bottom of the frame, so frame + controls fit one screen */
+.lens .lensBar, .ba .lensBar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; color: #f2efe8; padding: 60px clamp(16px, 3vw, 40px) 22px; width: 100%; background: linear-gradient(to top, rgba(0, 0, 0, .85), transparent); pointer-events: none; }
+.lens .lensBar > *, .ba .lensBar > * { pointer-events: auto; }
+.lens .lensBar .muted, .ba .lensBar .muted { color: rgba(242, 239, 232, .6); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { height: 38px; padding: 0 16px; border-radius: var(--r-pill); border: 1px solid rgba(242, 239, 232, .3); background: none; color: #f2efe8; font: 600 13px/1 var(--font-sans); cursor: pointer; transition: background .25s, color .25s, border-color .25s; }
+.chips button:hover { border-color: #f2efe8; }
+.chips button[aria-pressed="true"] { background: #f2efe8; color: #000; border-color: #f2efe8; }
+.chips button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- 3 · trailer ---------- */
+.tr { position: relative; width: 100vw; margin-left: calc(50% - 50vw); height: 100vh; height: 100svh; min-height: 620px; background: #000; color: #f2efe8; overflow: hidden; display: grid; place-items: center; }
+.trGlow { position: absolute; inset: -10%; width: 120%; height: 120%; filter: blur(70px) saturate(1.4); opacity: .55; transform: scaleX(2.2); }
+.trScreen { position: relative; height: 86%; aspect-ratio: 9 / 16; border-radius: 20px; overflow: hidden; box-shadow: 0 50px 140px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .12); }
+.trScreen video { width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
+.trSound { position: absolute; left: 50%; bottom: 16px; translate: -50% 0; height: 38px; padding: 0 16px; border-radius: var(--r-pill); border: 1px solid rgba(255, 255, 255, .4); background: rgba(0, 0, 0, .45); color: #fff; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; backdrop-filter: blur(8px); white-space: nowrap; }
+.trTitle { position: absolute; left: clamp(16px, 4vw, 64px); top: 50%; translate: 0 -50%; max-width: 30vw; animation: capIn .8s var(--ease-out) both; }
+.trTitle .mono { color: var(--accent); letter-spacing: .12em; }
+.trTitle h3 { margin-top: 12px; font: 700 clamp(48px, 6.4vw, 110px)/.86 var(--font-display); text-transform: uppercase; }
+.trRail { position: absolute; right: clamp(16px, 4vw, 64px); top: 50%; translate: 0 -50%; list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; width: 220px; }
+.trRail button { position: relative; display: flex; gap: 12px; align-items: baseline; width: 100%; padding: 10px 0 12px; border: 0; background: none; color: rgba(242, 239, 232, .45); font: 600 14px/1 var(--font-sans); text-align: left; cursor: pointer; transition: color .25s; }
+.trRail button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: rgba(255, 255, 255, .14); }
+.trRail button i { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: #fff; transform-origin: 0 50%; z-index: 1; }
+.trRail button:hover, .trRail button.trOn { color: #fff; }
+.trRail button.trOn .mono { color: var(--accent); }
+.trRail button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- 4 · before / after ---------- */
+.baStage { --p: 50%; position: relative; height: min(56.25vw, 100vh); height: min(56.25vw, 100svh); min-height: 420px; width: 100%; margin: 0 auto; overflow: hidden; cursor: ew-resize; touch-action: pan-y; user-select: none; }
+.baSide { position: absolute; inset: 0; }
+.baDark { background: #02060c; }
+.baLeft { clip-path: inset(0 calc(100% - var(--p)) 0 0); }
+.baLine { position: absolute; top: 0; bottom: 0; left: var(--p); width: 2px; translate: -1px 0; background: #fff; box-shadow: 0 0 24px rgba(255, 255, 255, .6); outline: none; }
+.baKnob { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #fff; color: #000; font-size: 20px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+.baLine:focus-visible .baKnob { outline: 2px solid var(--accent); outline-offset: 3px; }
+.baTag { position: absolute; top: 18px; left: 18px; padding: 6px 12px; border-radius: var(--r-pill); background: rgba(0, 0, 0, .55); color: #fff; letter-spacing: .1em; text-transform: uppercase; backdrop-filter: blur(6px); }
+.baTagR { left: auto; right: 18px; }
+
+/* ---------- phones ---------- */
+@media (max-width: 1023px) {
+  .tabs { border-radius: 18px; }
+  .tabs button { height: 36px; padding: 0 12px; font-size: 13px; }
+  .bpHud { display: none; }
+  /* phones: whole car, centred and large (the 16:9 frame is mostly studio around it) */
+  .bp .layer { object-position: 50% 36%; transform: scale(1.34); transform-origin: 54% 36%; }
+  .bpCaption { right: 16px; }
+  .bpCaption h3 { font-size: 52px; }
+  .bpHint { display: none; }
+  .bpFilm { height: 70%; }
+  .lensStage, .baStage { height: auto; min-height: 0; aspect-ratio: 1 / 1; }
+  .lens .lensBar, .ba .lensBar { position: static; background: none; padding: 16px; }
+  .lensStage .layer, .baStage .layer { transform: scale(1.34); transform-origin: 54% 52%; }
+  .tr { height: auto; min-height: 0; display: block; padding: 24px 0 28px; }
+  .trTitle { position: relative; left: auto; top: auto; translate: none; max-width: none; padding: 0 16px 16px; }
+  .trTitle h3 { font-size: 48px; }
+  .trScreen { height: auto; width: min(100% - 32px, 420px); margin: 0 auto; }
+  .trRail { position: relative; right: auto; top: auto; translate: none; width: auto; display: flex; gap: 14px; overflow-x: auto; padding: 16px 16px 0; scrollbar-width: none; }
+  .trRail button { white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel, .bpCaption, .trTitle, .bpHint { animation: none; }
+}

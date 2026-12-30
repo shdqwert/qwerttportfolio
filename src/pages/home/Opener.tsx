@@ -5,7 +5,7 @@ import { Img, MouseIcon } from '../../components/Common'
 import PunchMark from '../../components/motion/PunchMark'
 import { useHomeText } from '../../content/pages/home'
 import { gsap, MQ } from '../../motion/engine'
-import { useStatic } from '../../motion/hooks'
+import { useReduced } from '../../motion/hooks'
 import s from './Home.module.css'
 
 // F17 — "Book a ___": pinned ~300vh. Progress in 5 parts: the reel rolls one
@@ -13,16 +13,17 @@ import s from './Home.module.css'
 // outline moves, the 5-segment bar fills.
 export default function Opener() {
   const { opener: o } = useHomeText()
-  const isStatic = useStatic()
+  const still = useReduced()
   const ref = useRef<HTMLElement>(null)
   const [active, setActive] = useState(0)
   const n = o.words.length
 
   useGSAP(
     () => {
-      if (isStatic) return
+      if (still) return
       const el = ref.current!
       const mm = gsap.matchMedia()
+      mm.add(MQ.phone, () => phoneReel(el, n, (i) => setActive(i)))
       mm.add(MQ.desktop, () => {
         const reel = el.querySelector<HTMLElement>(`.${s.reel}`)!
         const photos = gsap.utils.toArray<HTMLElement>(`.${s.openerPhoto}`, el)
@@ -62,10 +63,10 @@ export default function Opener() {
         }
       })
     },
-    { scope: ref, dependencies: [isStatic, n] }
+    { scope: ref, dependencies: [still, n] }
   )
 
-  const shown = isStatic ? 0 : active
+  const shown = still ? 0 : active
   return (
     <section id="work" ref={ref} className={s.opener} data-theme="ink" aria-label={o.label}>
       <CabinLight />
@@ -124,4 +125,56 @@ export default function Opener() {
       </div>
     </section>
   )
+}
+
+// Phone: the panel holds the screen (fixed pin: a transform pin trails native
+// touch scrolling) while the reel rolls word by word. Each new photo zooms in
+// from 1.25 with a light flash, "Book a" leans with the roll, the bar fills.
+// The reel's leading spare word is hidden on phones (CSS), so word i sits at
+// row i of n + 1.
+function phoneReel(el: HTMLElement, n: number, onWord: (i: number) => void) {
+  const reel = el.querySelector<HTMLElement>(`.${s.reel}`)!
+  const photos = gsap.utils.toArray<HTMLElement>(`.${s.openerPhoto}`, el)
+  const segs = gsap.utils.toArray<HTMLElement>(`.${s.seg} i`, el)
+  const bookA = el.querySelector<HTMLElement>(`.${s.bookA}`)
+  let last = 0
+  const tl = gsap.timeline({
+    defaults: { ease: 'none' },
+    scrollTrigger: {
+      trigger: el,
+      start: 'top top',
+      end: () => '+=' + innerHeight * n * 0.55,
+      pin: true,
+      pinType: 'fixed',
+      pinSpacing: true,
+      anticipatePin: 1,
+      scrub: 0.4,
+      invalidateOnRefresh: true,
+      onUpdate: (self) => {
+        const idx = Math.min(n - 1, Math.floor(self.progress * n))
+        if (idx !== last) {
+          last = idx
+          onWord(idx)
+          if ('vibrate' in navigator) {
+            try {
+              navigator.vibrate(5)
+            } catch {
+              /* ignored */
+            }
+          }
+        }
+      }
+    }
+  })
+  tl.set({}, {}, 1)
+  gsap.set(photos.slice(1), { autoAlpha: 0 })
+  tl.fromTo(photos[0], { scale: 1.18 }, { scale: 1, duration: 1 / n }, 0)
+  segs.forEach((g, i) => tl.fromTo(g, { scaleX: 0 }, { scaleX: 1, duration: 1 / n }, i / n))
+  for (let i = 1; i < n; i++) {
+    const at = i / n - 0.06
+    tl.to(reel, { yPercent: (-100 / (n + 1)) * i, duration: 0.12, ease: 'qw.inOut' }, at)
+    if (bookA) tl.fromTo(bookA, { x: 0 }, { x: -10, duration: 0.06, ease: 'power2.out', yoyo: true, repeat: 1 }, at)
+    tl.to(photos[i - 1], { autoAlpha: 0, scale: 0.92, duration: 0.1 }, at)
+    tl.fromTo(photos[i], { autoAlpha: 0, scale: 1.25, filter: 'brightness(1.8)' }, { autoAlpha: 1, scale: 1, filter: 'brightness(1)', duration: 0.3 }, at)
+  }
 }

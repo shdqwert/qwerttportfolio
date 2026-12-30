@@ -136,7 +136,7 @@ const en = {
     cta: ['Need bookings,', 'not calls?'],
     talk: 'Let’s talk',
     screens: 'Open all 38 design screens ↗',
-    credit: 'Venue photos in the app: Unsplash · [live URL]'
+    credit: 'Venue photos in the app: Unsplash'
   }
 }
 
@@ -265,7 +265,7 @@ const ru: typeof en = {
     cta: ['Нужны брони,', 'а не звонки?'],
     talk: 'Обсудим',
     screens: 'Все 38 экранов дизайна ↗',
-    credit: 'Фото заведений в приложении: Unsplash · [ссылка на сайт]'
+    credit: 'Фото заведений в приложении: Unsplash'
   }
 }
 

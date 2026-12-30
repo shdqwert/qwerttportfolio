@@ -32,11 +32,12 @@ function Drawer() {
   ) : null
 }
 
-// Pointer cursor (touch effects on phones) and the Konami egg are extras: they load once the page has
+// Pointer cursor (touch effects on phones), the Konami egg and the X-ray are extras: they load once the page has
 // finished loading and the browser is idle.
 const Cursor = lazy(() => import('./components/motion/Cursor'))
 const TouchFx = lazy(() => import('./components/motion/TouchFx'))
 const Konami = lazy(() => import('./components/Konami').then((m) => ({ default: m.Konami })))
+const XRay = lazy(() => import('./components/XRay'))
 function Extras() {
   const [on, setOn] = useState(false)
   useEffect(() => {
@@ -49,6 +50,7 @@ function Extras() {
       <Cursor />
       <TouchFx />
       <Konami />
+      <XRay />
     </Suspense>
   ) : null
 }

@@ -3,9 +3,9 @@ import { useCallback, useRef, useState } from 'react'
 import { TLink, useNav } from '../app/Nav'
 import { useT } from '../content/i18n'
 import type { RouteKey } from '../content/lang'
-import { contactInfo, links } from '../content/shared'
+import { links } from '../content/shared'
 import { gsap, MQ, scrollToTarget } from '../motion/engine'
-import { CopyEmail, Img, LiveClock, MaybeLink } from './Common'
+import { Img, LiveClock, MaybeLink } from './Common'
 import Magnetic from './motion/Magnetic'
 import Marquee from './motion/Marquee'
 import s from './TerminalFooter.module.css'
@@ -28,15 +28,8 @@ export function Ticker({ page }: { page: RouteKey }) {
 export function ContactRow() {
   const { ui, owner, contact } = useT()
   const { openConnect } = useNav()
-  const ref = useRef<HTMLAnchorElement>(null)
   return (
     <div className={s.contactRow}>
-      <span className={s.emailWrap}>
-        <a ref={ref} href={`mailto:${contactInfo.email}`} className={s.email}>
-          {contactInfo.email}
-        </a>
-        <CopyEmail targetRef={ref} />
-      </span>
       <span className={s.rowRight}>
         <span className="mono ash">
           <LiveClock /> · {ui.repliesShort} {owner.replyTime}
@@ -55,7 +48,7 @@ function Deck() {
   const { footer } = useT()
   const ref = useRef<HTMLDivElement>(null)
   const [top, setTop] = useState(0)
-  const deal = useRef<() => void>(() => {})
+  const deal = useRef<(fling?: number) => void>(() => {})
 
   useGSAP(
     () => {
@@ -71,7 +64,13 @@ function Deck() {
         })
       }
       layout(true)
-      deal.current = () => {
+      let swallowClick = false
+      deal.current = (fling = 0) => {
+        // the click that ends a drag must not deal a second card
+        if (!fling && swallowClick) {
+          swallowClick = false
+          return
+        }
         if (busy) return
         busy = true
         const topCard = cards[order[0]]
@@ -85,11 +84,67 @@ function Deck() {
         if (reduced) return finish()
         gsap
           .timeline({ onComplete: finish })
-          .to(topCard, { x: 260, y: -40, rotate: 14, duration: 0.25, ease: 'qw.inOut' })
+          .to(topCard, fling ? { x: fling * 320, y: -60, rotate: fling * 28, duration: 0.3, ease: 'power2.out' } : { x: 260, y: -40, rotate: 14, duration: 0.25, ease: 'qw.inOut' })
           .set(topCard, { zIndex: 0 })
           .to(topCard, { x: 8, y: 14, rotate: 6, duration: 0.25, ease: 'qw.inOut' })
       }
       const mm = gsap.matchMedia()
+      // touch: the top pass follows the finger sideways (tilting like paper);
+      // let go past 70 px and it is flicked off to the back of the pile
+      mm.add(`${MQ.coarse} and ${MQ.motion}`, () => {
+        let x0 = 0
+        let y0 = 0
+        let dx = 0
+        let drag: HTMLElement | null = null
+        let axis: 'x' | 'y' | null = null
+        const down = (e: PointerEvent) => {
+          if (busy || e.pointerType === 'mouse') return
+          drag = cards[order[0]]
+          x0 = e.clientX
+          y0 = e.clientY
+          dx = 0
+          axis = null
+        }
+        const move = (e: PointerEvent) => {
+          if (!drag) return
+          dx = e.clientX - x0
+          if (!axis) {
+            if (Math.abs(dx) < 6 && Math.abs(e.clientY - y0) < 6) return
+            axis = Math.abs(dx) > Math.abs(e.clientY - y0) ? 'x' : 'y'
+            if (axis === 'y') return (drag = null)
+          }
+          swallowClick = true
+          gsap.to(drag, { x: dx, y: -Math.abs(dx) * 0.12, rotate: -1.5 + dx / 10, duration: 0.15, overwrite: 'auto' })
+        }
+        const up = () => {
+          if (!drag) return
+          const c = drag
+          drag = null
+          if (axis !== 'x') return
+          if (Math.abs(dx) > 70) {
+            if ('vibrate' in navigator) {
+              try {
+                navigator.vibrate(14)
+              } catch {
+                /* ignored */
+              }
+            }
+            deal.current(Math.sign(dx))
+          } else gsap.to(c, { x: 0, y: 0, rotate: -1.5, duration: 0.45, ease: 'back.out(2)' })
+          // a tap after a cancelled drag still works
+          setTimeout(() => (swallowClick = false), 350)
+        }
+        el.addEventListener('pointerdown', down, { passive: true })
+        window.addEventListener('pointermove', move, { passive: true })
+        window.addEventListener('pointerup', up)
+        window.addEventListener('pointercancel', up)
+        return () => {
+          el.removeEventListener('pointerdown', down)
+          window.removeEventListener('pointermove', move)
+          window.removeEventListener('pointerup', up)
+          window.removeEventListener('pointercancel', up)
+        }
+      })
       mm.add(MQ.motion, () => {
         let timer = 0
         let hovered = false
@@ -127,7 +182,7 @@ function Deck() {
     { scope: ref }
   )
 
-  const next = useCallback(() => deal.current(), [])
+  const next = useCallback(() => deal.current(0), [])
   return (
     <figure className={s.deckWrap} aria-label={footer.deckLabel}>
       <div ref={ref} className={s.deck} data-cursor="view">
@@ -197,10 +252,7 @@ export default function TerminalFooter({ page }: { page: RouteKey }) {
         </div>
         <nav aria-label={footer.channels} className={`${s.col} ${s.channels}`}>
           <span className={`mono caps ${s.colHead}`}>{footer.channels}</span>
-          <MaybeLink className={s.flink} href={links.telegram}>Telegram</MaybeLink>
           <MaybeLink className={s.flink} href={links.github}>GitHub</MaybeLink>
-          <MaybeLink className={s.flink} href={links.linkedin}>LinkedIn</MaybeLink>
-          <MaybeLink className={s.flink} href={links.instagram}>Instagram</MaybeLink>
         </nav>
       </div>
 
@@ -244,10 +296,6 @@ export default function TerminalFooter({ page }: { page: RouteKey }) {
 
       <div className={s.bottom}>
         <span>©2026</span>
-        <span className={s.legal}>
-          <MaybeLink className={`${s.flink} ${s.small}`} href={links.imprint}>{footer.imprint}</MaybeLink>
-          <MaybeLink className={`${s.flink} ${s.small}`} href={links.privacy}>{footer.privacy}</MaybeLink>
-        </span>
         <span lang={lang}>{footer.stamped}</span>
       </div>
     </footer>

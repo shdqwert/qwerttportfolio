@@ -1,14 +1,12 @@
-import { useGSAP } from '../../motion/useMotion'
 import { useEffect, useRef, useState } from 'react'
-import PunchMark from '../../components/motion/PunchMark'
 import Reveal from '../../components/motion/Reveal'
 import { FlapText } from '../../components/motion/SplitFlap'
 import { FaqList, PricingCards } from '../../components/Shared'
 import { useT } from '../../content/i18n'
 import { stack } from '../../content/shared'
-import { gsap, MQ } from '../../motion/engine'
 import Deck from './Deck'
 import KinoHome from './KinoHome'
+import BydHome from './byd/BydHome'
 import s from './Home.module.css'
 
 function Services() {
@@ -28,18 +26,9 @@ function Services() {
 }
 
 function About() {
-  const { about, owner } = useT()
+  const { about } = useT()
   const ref = useRef<HTMLElement>(null)
   const [run, setRun] = useState(false)
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia()
-      mm.add(MQ.desktop, () => {
-        gsap.fromTo(`.${s.portrait}`, { y: 20 }, { y: -20, ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top bottom', end: 'bottom top', scrub: 0.5 } })
-      })
-    },
-    { scope: ref }
-  )
   useEffect(() => {
     const el = ref.current?.querySelector(`.${s.stack}`)
     if (!el) return
@@ -50,10 +39,6 @@ function About() {
   return (
     <section id="about" ref={ref} className={`wrap ${s.section}`}>
       <div className={s.about}>
-        <div className={s.portrait}>
-          <PunchMark shape="q" color="var(--ink)" cell={14} />
-          <span className="mono muted">{owner.portrait}</span>
-        </div>
         <div className={s.aboutBody}>
           <div className="mono muted">{about.label}</div>
           <Reveal as="h2" variant="mask" className={s.h2}>
@@ -120,12 +105,13 @@ function Faq() {
   )
 }
 
-// Below the fold on Home: kinoqwertt, services, about, FAQ — hydrated late
+// Below the fold on Home: kinoqwertt, BYD (3D), services, about, FAQ — hydrated late
 // (see app/deferred.tsx).
 export default function HomeLower() {
   return (
     <>
       <KinoHome />
+      <BydHome />
       <Services />
       <About />
       <Faq />

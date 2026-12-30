@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { TLink, useNav } from '../app/Nav'
 import { CompareSlider, ScreenGallery } from '../components/CaseBits'
 import { ProofConsole } from '../components/ProofConsole'
-import { CopyEmail, LiveClock, MaybeLink } from '../components/Common'
+import { LiveClock, MaybeLink } from '../components/Common'
 import Counter from '../components/motion/Counter'
 import Magnetic from '../components/motion/Magnetic'
 import PunchMark from '../components/motion/PunchMark'
@@ -14,7 +14,7 @@ import ScrollStage from '../components/ScrollStage'
 import { NumberedList } from '../components/Shared'
 import { useT } from '../content/i18n'
 import { useHomeText } from '../content/pages/home'
-import { contactInfo, links } from '../content/shared'
+import { links } from '../content/shared'
 import Demo from './home/Demo'
 import Hero from './home/Hero'
 import Opener from './home/Opener'
@@ -132,24 +132,14 @@ function ContactTop() {
 function ContactBottom() {
   const { contact, ui, owner } = useT()
   const { openConnect } = useNav()
-  const ref = useRef<HTMLAnchorElement>(null)
   return (
     <div className={`wrap ${s.contactBottom}`}>
-      <div className={s.emailRow}>
-        <a ref={ref} href={`mailto:${contactInfo.email}`} className={s.bigEmail}>
-          {contactInfo.email}
-        </a>
-        <CopyEmail targetRef={ref} />
-      </div>
       <div className={`btn-row ${s.centerRow}`}>
         <Magnetic>
           <a href="#connect" className="btn btn-signal" onClick={(e) => (e.preventDefault(), openConnect())}>
             {contact.cta}
           </a>
         </Magnetic>
-        <MaybeLink className="btn btn-ghost" href={links.telegram}>
-          {contact.telegram} {contactInfo.telegram}
-        </MaybeLink>
       </div>
       <div className={`mono ash ${s.time}`}>
         <LiveClock /> · {ui.replies} {owner.replyTime}

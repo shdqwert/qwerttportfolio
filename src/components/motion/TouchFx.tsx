@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { marks } from '../../content/shared'
 import { gsap, MQ } from '../../motion/engine'
 import s from './TouchFx.module.css'
 
@@ -10,6 +11,9 @@ import s from './TouchFx.module.css'
 //    [data-tilt] elements turn that into a parallax shift (base.css).
 //  iOS hides the gyroscope behind a permission prompt; it is only asked for
 //  when the visitor taps an element marked [data-tilt-ask] (the hero mark).
+//  · Jelly: screenshots lean and stretch with the scroll speed, then settle.
+//  · Shake the phone: punched holes rain down, bounce and gather into the q.
+//    (A 'qw:shake' window event fires it too, for QA.)
 const TAP_TARGET = 'a, button, [role="button"], summary, label'
 
 export default function TouchFx() {
@@ -47,6 +51,10 @@ export default function TouchFx() {
     const needsAsk = typeof (window.DeviceOrientationEvent as unknown as Ask | undefined)?.requestPermission === 'function'
     if (!needsAsk) listenGyro()
     let asked = false
+    const offJelly = jelly()
+    const shaker = shake(layer)
+    const motionAsk = (window.DeviceMotionEvent as unknown as Ask | undefined)?.requestPermission
+    if (typeof motionAsk !== 'function') shaker.listen()
 
     // finger fallback: while a finger rests, the scene leans toward it
     const lean = (e: PointerEvent) => {
@@ -77,6 +85,11 @@ export default function TouchFx() {
           .requestPermission()
           .then((r) => r === 'granted' && listenGyro())
           .catch(() => {})
+        if (typeof motionAsk === 'function')
+          motionAsk
+            .call(window.DeviceMotionEvent)
+            .then((r) => r === 'granted' && shaker.listen())
+            .catch(() => {})
       }
 
       const stamp = document.createElement('span')
@@ -87,7 +100,8 @@ export default function TouchFx() {
       layer.appendChild(stamp)
       setTimeout(() => stamp.remove(), 650)
       // safety: never let stamps pile up
-      while (layer.childElementCount > 6) layer.firstElementChild?.remove()
+      const stamps = layer.querySelectorAll(`.${s.stamp}`)
+      if (stamps.length > 6) stamps[0].remove()
 
       if (hit && 'vibrate' in navigator) {
         try {
@@ -108,6 +122,8 @@ export default function TouchFx() {
       window.removeEventListener('pointerup', settle)
       window.removeEventListener('pointercancel', settle)
       window.removeEventListener('deviceorientation', orient)
+      offJelly()
+      shaker.off()
       layer.remove()
       root.classList.remove('touch-fx')
       root.style.removeProperty('--tilt-x')
@@ -115,4 +131,168 @@ export default function TouchFx() {
     }
   }, [])
   return null
+}
+
+const buzz = (p: number | number[]) => {
+  if (!('vibrate' in navigator)) return
+  try {
+    navigator.vibrate(p)
+  } catch {
+    /* blocked by the browser: fine */
+  }
+}
+
+// ---- jelly ------------------------------------------------------------------
+// Only images inside .shot frames that are on screen get written to (an
+// IntersectionObserver keeps that set small), straight to style.transform —
+// no CSS variable on <html>, so the rest of the page is never restyled.
+function jelly() {
+  const vis = new Set<HTMLElement>()
+  const io = new IntersectionObserver((es) =>
+    es.forEach((e) => {
+      const t = e.target as HTMLElement
+      if (e.isIntersecting) vis.add(t)
+      else {
+        vis.delete(t)
+        t.style.transform = ''
+      }
+    })
+  )
+  const seen = new WeakSet<Element>()
+  const watch = () =>
+    document.querySelectorAll('.shot img').forEach((img) => {
+      if (seen.has(img)) return
+      seen.add(img)
+      io.observe(img)
+    })
+  watch()
+  // new pages bring new screenshots
+  let rewatch = 0
+  const mo = new MutationObserver(() => {
+    clearTimeout(rewatch)
+    rewatch = window.setTimeout(watch, 300)
+  })
+  mo.observe(document.getElementById('main') || document.body, { childList: true, subtree: true })
+
+  const v = { k: 0 }
+  const write = () => {
+    const a = Math.abs(v.k)
+    // the zoom grows with the lean, so the skewed image never shows its frame
+    const t = a < 0.02 ? '' : `skewY(${v.k.toFixed(2)}deg) scale(${(1 + a * 0.03).toFixed(4)})`
+    vis.forEach((el) => (el.style.transform = t))
+  }
+  const to = gsap.quickTo(v, 'k', { duration: 0.55, ease: 'power3.out', onUpdate: write })
+  let lastY = scrollY
+  let lastT = performance.now()
+  let idle = 0
+  const onScroll = () => {
+    const now = performance.now()
+    const vel = ((scrollY - lastY) / Math.max(16, now - lastT)) * 1000
+    lastY = scrollY
+    lastT = now
+    to(gsap.utils.clamp(-4, 4, -vel / 450))
+    clearTimeout(idle)
+    idle = window.setTimeout(() => to(0), 90)
+  }
+  addEventListener('scroll', onScroll, { passive: true })
+  return () => {
+    removeEventListener('scroll', onScroll)
+    clearTimeout(idle)
+    clearTimeout(rewatch)
+    io.disconnect()
+    mo.disconnect()
+    vis.forEach((el) => (el.style.transform = ''))
+  }
+}
+
+// ---- shake ------------------------------------------------------------------
+// Three sharp jolts within ~0.6 s count as a shake; one burst per 3.5 s.
+function shake(layer: HTMLElement) {
+  let prev: { x: number; y: number; z: number } | null = null
+  let hits = 0
+  let hitT = 0
+  let lastBurst = -1e9
+  let on = false
+  const fire = () => {
+    const now = performance.now()
+    if (now - lastBurst < 3500) return
+    lastBurst = now
+    burst(layer)
+  }
+  const motion = (e: DeviceMotionEvent) => {
+    const a = e.accelerationIncludingGravity
+    if (!a || a.x == null || a.y == null || a.z == null) return
+    if (prev) {
+      const d = Math.abs(a.x - prev.x) + Math.abs(a.y - prev.y) + Math.abs(a.z - prev.z)
+      if (d > 26) {
+        const now = performance.now()
+        if (now - hitT > 600) hits = 0
+        hits++
+        hitT = now
+        if (hits >= 3) {
+          hits = 0
+          fire()
+        }
+      }
+    }
+    prev = { x: a.x, y: a.y, z: a.z }
+  }
+  addEventListener('qw:shake', fire)
+  return {
+    listen() {
+      if (on) return
+      on = true
+      addEventListener('devicemotion', motion, { passive: true })
+    },
+    off() {
+      removeEventListener('devicemotion', motion)
+      removeEventListener('qw:shake', fire)
+    }
+  }
+}
+
+// Holes rain from above and bounce on the bottom edge; then the q's own holes
+// jump up into the letter while the dark ones drain away; the q pulses, pops.
+function burst(layer: HTMLElement) {
+  const W = innerWidth
+  const H = innerHeight
+  const cell = Math.min(26, Math.round(W / 15))
+  const size = cell - 4
+  const slots: { x: number; y: number }[] = []
+  marks.q.forEach((row, r) =>
+    row.split('').forEach((c, col) => {
+      if (c === '1') slots.push({ x: W / 2 + (col - 3) * cell - size / 2, y: H / 2 + (r - 3) * cell - size / 2 })
+    })
+  )
+  const box = document.createElement('div')
+  box.className = s.rain
+  const dots = Array.from({ length: slots.length + 22 }, (_, i) => {
+    const d = document.createElement('i')
+    if (i >= slots.length) d.className = s.decoy
+    d.style.width = d.style.height = `${size}px`
+    box.appendChild(d)
+    return d
+  })
+  layer.appendChild(box)
+  buzz([12, 60, 12, 60, 24])
+
+  const q = dots.slice(0, slots.length)
+  const tl = gsap.timeline({ onComplete: () => box.remove() })
+  dots.forEach((d) => {
+    const x0 = Math.random() * (W - size)
+    tl.fromTo(
+      d,
+      { x: x0, y: -40 - Math.random() * H * 0.5, scale: 0.6 + Math.random() * 0.8 },
+      { x: x0 + (Math.random() - 0.5) * 80, y: H - size - 8 - Math.random() * 60, duration: 0.9 + Math.random() * 0.6, ease: 'bounce.out' },
+      Math.random() * 0.35
+    )
+  })
+  tl.addLabel('gather', 1.6)
+  dots.forEach((d, i) => {
+    if (i < slots.length) tl.to(d, { x: slots[i].x, y: slots[i].y, scale: 1, duration: 0.7, ease: 'back.out(1.6)' }, `gather+=${i * 0.025}`)
+    else tl.to(d, { y: `+=${H * 0.4}`, autoAlpha: 0, duration: 0.6, ease: 'power2.in' }, `gather+=${Math.random() * 0.3}`)
+  })
+  tl.call(() => buzz(18), [], 'gather+=0.9')
+  tl.to(q, { scale: 1.35, duration: 0.18, ease: 'power2.out', stagger: { each: 0.01, from: 'center' } }, '+=0.5')
+  tl.to(q, { scale: 0, autoAlpha: 0, duration: 0.35, ease: 'power3.in', stagger: { each: 0.012, from: 'random' } })
 }

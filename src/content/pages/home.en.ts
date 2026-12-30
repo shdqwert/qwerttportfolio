@@ -5,7 +5,7 @@ export const homeEn = {
   hero: {
     lines: ['Websites people', 'love to use.'],
     lead: 'I design and build websites and web apps that turn visitors into clients — clear, fast and crafted down to the last detail.',
-    primary: 'See two case studies ↓',
+    primary: 'See three case studies ↓',
     secondary: 'Start a project',
     taglineLeft: ['Built for people', 'who hate waiting.'],
     taglineRight: ['Uzbekistan', 'Remote worldwide'],
@@ -19,7 +19,7 @@ export const homeEn = {
     { title: 'Yours to edit', text: 'CMS and a handover call, so your team updates content without me.' }
   ],
   opener: {
-    label: 'Case 01 / 02 — qwerttclients',
+    label: 'Case 01 / 03 — qwerttclients',
     meta: 'Working product · front end, API, database',
     bookA: 'Book a',
     words: [
@@ -121,7 +121,7 @@ export const homeEn = {
     builtTag: 'Live build · React + API'
   },
   kinoHome: {
-    index: 'Case 02 / 02',
+    index: 'Case 02 / 03',
     meta: '2026 · Personal project — in development',
     title: 'kinoqwertt',
     lead: 'A redesign concept of a film database, built from a Figma file into a live React app — trailers, ratings, title pages and a watchlist.',
